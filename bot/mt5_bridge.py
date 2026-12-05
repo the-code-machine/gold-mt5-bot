@@ -1,3 +1,4 @@
+import os
 import sys
 import pandas as pd
 
@@ -8,20 +9,32 @@ else:
 
 
 class MT5Bridge:
-    def __init__(self, login: int, password: str, server: str, symbol: str, magic: int, deviation: int = 20):
+    def __init__(
+        self,
+        login: int,
+        password: str,
+        server: str,
+        symbol: str,
+        magic: int,
+        deviation: int = 20,
+        terminal_path: str | None = None,
+    ):
         self.login = login
         self.password = password
         self.server = server
         self.symbol = symbol
         self.magic = magic
         self.deviation = deviation
+        self.terminal_path = terminal_path or os.getenv("MT5_PATH")
 
     def connect(self, path: str | None = None) -> bool:
         if mt5 is None:
             raise RuntimeError("MetaTrader5 package only runs on Windows (win32).")
 
-        if path:
-            ok = mt5.initialize(path, login=self.login, password=self.password, server=self.server)
+        exe_path = path or self.terminal_path
+        if exe_path:
+            self.terminal_path = exe_path
+            ok = mt5.initialize(exe_path, login=self.login, password=self.password, server=self.server)
         else:
             ok = mt5.initialize(login=self.login, password=self.password, server=self.server)
 
@@ -34,7 +47,18 @@ class MT5Bridge:
             return False
 
         acc = mt5.account_info()
+        if acc is None:
+            print(f"[ERROR] account_info() returned None: {mt5.last_error()}")
+            return False
+
         print(f"[CONNECTED] Login={acc.login} | Balance={acc.balance:.2f} | Equity={acc.equity:.2f}")
+        return True
+
+    def ensure_connected(self) -> bool:
+        if mt5 is None:
+            return False
+        if mt5.account_info() is None:
+            return self.connect(self.terminal_path)
         return True
 
     def shutdown(self):
@@ -42,10 +66,14 @@ class MT5Bridge:
             mt5.shutdown()
 
     def get_account_equity(self) -> tuple[float, float]:
+        self.ensure_connected()
         acc = mt5.account_info()
+        if acc is None:
+            raise RuntimeError(f"Failed to read account_info: {mt5.last_error()}")
         return float(acc.balance), float(acc.equity)
 
     def get_confirmed_m5_bars(self, count: int = 3000) -> pd.DataFrame:
+        self.ensure_connected()
         # start_pos=1 skips currently forming M5 candle
         rates = mt5.copy_rates_from_pos(self.symbol, mt5.TIMEFRAME_M5, 1, count)
         if rates is None or len(rates) == 0:
@@ -53,9 +81,11 @@ class MT5Bridge:
         return pd.DataFrame(rates)
 
     def get_tick(self):
+        self.ensure_connected()
         return mt5.symbol_info_tick(self.symbol)
 
     def get_bot_positions(self) -> list:
+        self.ensure_connected()
         positions = mt5.positions_get(symbol=self.symbol)
         if positions is None:
             return []
