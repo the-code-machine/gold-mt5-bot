@@ -1,0 +1,16 @@
+# Secrets & Keys
+.env
+*.pem
+*.key
+
+# Python & IDE
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Logs & Backtest Data
+logs/
+*.csv
+*.parquet
