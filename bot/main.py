@@ -23,8 +23,13 @@ def run_bot():
         deviation=cfg.deviation,
     )
 
+    if not bridge.connect(path=os.getenv("MT5_PATH")):
+        return
+    
     if not bridge.connect():
         return
+    
+   
 
     cooldown_until = datetime.min.replace(tzinfo=timezone.utc)
     last_bar_time = None

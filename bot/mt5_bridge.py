@@ -6,6 +6,7 @@ if sys.platform == "win32":
 else:
     mt5 = None
 
+
 class MT5Bridge:
     def __init__(self, login: int, password: str, server: str, symbol: str, magic: int, deviation: int = 20):
         self.login = login
@@ -15,15 +16,23 @@ class MT5Bridge:
         self.magic = magic
         self.deviation = deviation
 
-    def connect(self) -> bool:
+    def connect(self, path: str | None = None) -> bool:
         if mt5 is None:
             raise RuntimeError("MetaTrader5 package only runs on Windows (win32).")
-        if not mt5.initialize(login=self.login, password=self.password, server=self.server):
+
+        if path:
+            ok = mt5.initialize(path, login=self.login, password=self.password, server=self.server)
+        else:
+            ok = mt5.initialize(login=self.login, password=self.password, server=self.server)
+
+        if not ok:
             print(f"[ERROR] MT5 initialize failed: {mt5.last_error()}")
             return False
+
         if not mt5.symbol_select(self.symbol, True):
             print(f"[ERROR] Failed to select symbol {self.symbol}")
             return False
+
         acc = mt5.account_info()
         print(f"[CONNECTED] Login={acc.login} | Balance={acc.balance:.2f} | Equity={acc.equity:.2f}")
         return True
