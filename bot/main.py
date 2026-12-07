@@ -87,6 +87,12 @@ def run_bot():
                     else:
                         m5_close = sig["m5_close"]
                         ema200_1h = sig["ema200"]
+                        print(
+                            f"[EMA_CHECK] sym={cfg.symbol} m5_close={m5_close:.3f} ema200_1h={ema200_1h:.3f} "
+                            f"diff={m5_close - ema200_1h:+.3f} dir={'BUY' if m5_close > ema200_1h else 'SELL'} "
+                            f"open_orders={len(positions)}",
+                            flush=True,
+                        )
                         if m5_close > ema200_1h:
                             bridge.open_market_order("BUY", cfg.base_lot, level=1)
                         elif m5_close < ema200_1h:
